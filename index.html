@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nogueira &amp; Vargas</title>
+<meta name="description" content="Plataforma Nogueira &amp; Vargas Advogados">
+<meta name="theme-color" content="#24384F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="N&amp;V">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root { --navy:#24384F; --ouro:#D9B36C; --claro:#F6F3EE; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--navy); overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  #app { position:fixed; inset:0; width:100%; height:100%; border:0; background:var(--claro);
+    padding-top:env(safe-area-inset-top); opacity:0; transition:opacity .35s ease; }
+  #app.pronto { opacity:1; }
+  #splash { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:22px; background:var(--navy); color:#fff; z-index:5;
+    transition:opacity .4s ease; }
+  #splash.saindo { opacity:0; pointer-events:none; }
+  .anel { position:relative; width:132px; height:132px; }
+  .anel img { position:absolute; inset:14px; width:104px; height:104px; border-radius:24px;
+    animation:respira 2.2s ease-in-out infinite; }
+  .anel::before { content:""; position:absolute; inset:0; border-radius:50%;
+    border:3px solid rgba(217,179,108,.18); border-top-color:var(--ouro); animation:gira 1.1s linear infinite; }
+  .txt { font-size:15px; letter-spacing:.08em; color:#e9dcc0; }
+  #fallback { display:none; font-size:14px; color:#cfd7e2; text-align:center; max-width:280px; line-height:1.5; }
+  #fallback a { display:inline-block; margin-top:10px; padding:10px 18px; border-radius:10px;
+    background:var(--ouro); color:var(--navy); font-weight:600; text-decoration:none; }
+  #instalar { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom));
+    display:none; align-items:center; gap:10px; padding:12px 14px; background:#fff; color:var(--navy);
+    border-radius:14px; box-shadow:0 8px 28px rgba(0,0,0,.25); z-index:10; font-size:14px; }
+  #instalar img { width:36px; height:36px; border-radius:8px; }
+  #instalar span { flex:1; }
+  #instalar button { border:0; border-radius:9px; padding:8px 14px; font-size:14px; cursor:pointer; }
+  #btnInstalar { background:var(--navy); color:#fff; font-weight:600; }
+  #btnFechar { background:transparent; color:#667; font-size:18px; padding:4px 8px; }
+  @keyframes gira { to { transform:rotate(360deg); } }
+  @keyframes respira { 0%,100% { transform:scale(1); } 50% { transform:scale(.94); } }
+  @media (prefers-reduced-motion: reduce) { .anel::before, .anel img { animation:none; } }
+</style>
+</head>
+<body>
+  <div id="splash">
+    <div class="anel"><img src="icons/icon-192.png" alt=""></div>
+    <div class="txt">Carregando…</div>
+    <div id="fallback">
+      Está demorando mais que o normal.<br>
+      <a id="abrir" href="#" target="_top" rel="noopener">Abrir o sistema</a>
+    </div>
+  </div>
+
+  <iframe id="app" title="Nogueira &amp; Vargas" allow="clipboard-write; camera; geolocation"></iframe>
+
+  <div id="instalar" role="dialog" aria-label="Instalar aplicativo">
+    <img src="icons/icon-192.png" alt="">
+    <span id="instalarTxt">Instalar o app na tela inicial?</span>
+    <button id="btnInstalar">Instalar</button>
+    <button id="btnFechar" aria-label="Fechar">✕</button>
+  </div>
+
+<script>
+  // >>> Cole aqui a URL /exec da implantação do Apps Script <<<
+  var WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzs2u3Os2M_6pUoViBpDhcfR7sGzGSKcvorMf_K3hCjWGJ65BEqSKKzwWfKQJ6kIPaf/exec';
+
+  var app = document.getElementById('app');
+  var splash = document.getElementById('splash');
+  var fallback = document.getElementById('fallback');
+  document.getElementById('abrir').href = WEBAPP_URL;
+
+  function pronto() {
+    app.classList.add('pronto');
+    splash.classList.add('saindo');
+    setTimeout(function(){ splash.style.display = 'none'; }, 450);
+  }
+  if (WEBAPP_URL.indexOf('script.google.com') < 0) {
+    document.querySelector('.txt').textContent = 'Configure a URL do sistema no index.html.';
+  } else {
+    app.addEventListener('load', pronto);
+    app.src = WEBAPP_URL;
+    setTimeout(function(){ fallback.style.display = 'block'; }, 12000);
+  }
+
+  // Service worker (cache da casca, para abrir rápido e mostrar aviso offline)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  }
+
+  // Convite de instalação
+  var barra = document.getElementById('instalar');
+  var evInstalar = null;
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var dispensado = false;
+  try { dispensado = localStorage.getItem('nv_instalar_dispensado') === '1'; } catch (e) {}
+
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    evInstalar = e;
+    if (!dispensado && !standalone) barra.style.display = 'flex';
+  });
+  document.getElementById('btnInstalar').onclick = function(){
+    if (evInstalar) {
+      evInstalar.prompt();
+      evInstalar.userChoice.finally(function(){ barra.style.display = 'none'; evInstalar = null; });
+    } else { barra.style.display = 'none'; }
+  };
+  document.getElementById('btnFechar').onclick = function(){
+    barra.style.display = 'none';
+    try { localStorage.setItem('nv_instalar_dispensado', '1'); } catch (e) {}
+  };
+  // iPhone/iPad: não há prompt automático — mostra a dica
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && !standalone && !dispensado) {
+    document.getElementById('instalarTxt').textContent = 'Para instalar: toque em Compartilhar e depois em "Adicionar à Tela de Início".';
+    document.getElementById('btnInstalar').style.display = 'none';
+    setTimeout(function(){ barra.style.display = 'flex'; }, 2500);
+  }
+  window.addEventListener('appinstalled', function(){ barra.style.display = 'none'; });
+</script>
+</body>
+</html>

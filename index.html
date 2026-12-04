@@ -53,7 +53,7 @@
     <div class="txt">Carregando…</div>
     <div id="fallback">
       Está demorando mais que o normal.<br>
-      <a id="abrir" href="#" target="_top" rel="noopener">Abrir o sistema</a>
+      <a id="abrir" href="#">Tentar de novo</a>
     </div>
   </div>
 
@@ -73,7 +73,12 @@
   var app = document.getElementById('app');
   var splash = document.getElementById('splash');
   var fallback = document.getElementById('fallback');
-  document.getElementById('abrir').href = WEBAPP_URL;
+  // "Tentar de novo" recarrega DENTRO da casca: abrir o /exec direto (fora do iframe) faz o Google mostrar a faixa de aviso
+  document.getElementById('abrir').onclick = function (e) {
+    e.preventDefault(); fallback.style.display = 'none';
+    app.src = WEBAPP_URL + (WEBAPP_URL.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now();
+    setTimeout(function(){ if (!app.classList.contains('pronto')) fallback.style.display = 'block'; }, 15000);
+  };
 
   function pronto() {
     app.classList.add('pronto');
@@ -85,7 +90,7 @@
   } else {
     app.addEventListener('load', pronto);
     app.src = WEBAPP_URL;
-    setTimeout(function(){ fallback.style.display = 'block'; }, 12000);
+    setTimeout(function(){ if (!app.classList.contains('pronto')) fallback.style.display = 'block'; }, 15000);
   }
 
   // Service worker (cache da casca, para abrir rápido e mostrar aviso offline)

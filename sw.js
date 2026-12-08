@@ -1,5 +1,5 @@
 // Service worker da casca do app. O sistema em si (Apps Script) sempre vem da rede.
-var VERSAO = 'nv-casca-1.4.1';
+var VERSAO = 'nv-casca-1.4.2';
 var CASCA = [
   './', 'index.html', 'offline.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'

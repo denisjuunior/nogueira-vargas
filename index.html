@@ -52,8 +52,9 @@
     <div class="anel"><img src="icons/icon-192.png" alt=""></div>
     <div class="txt">Carregando…</div>
     <div id="fallback">
-      Está demorando mais que o normal.<br>
+      <span id="fbTxt">Está demorando mais que o normal.</span><br>
       <a id="abrir" href="#">Tentar de novo</a>
+      <a id="abrirDireto" href="#" target="_top" style="display:none">Abrir o sistema</a>
     </div>
   </div>
 
@@ -85,10 +86,29 @@
     splash.classList.add('saindo');
     setTimeout(function(){ splash.style.display = 'none'; }, 450);
   }
+  // O sistema avisa a casca assim que começa a rodar (postMessage "nv-oi").
+  // Se o Google bloquear a abertura dentro da casca (ex.: erro 401 no iPhone, quando o navegador
+  // não manda o login do Google para o quadro interno), abre o sistema direto, fora da casca.
+  var ok = false;
+  window.addEventListener('message', function (ev) {
+    if (ev.data && ev.data.nv === 'oi' && /google(usercontent)?\.com$/.test(new URL(ev.origin).hostname)) { ok = true; pronto(); }
+  });
+  function abrirDireto() { location.replace(WEBAPP_URL); }
+  document.getElementById('abrirDireto').href = WEBAPP_URL;
   if (WEBAPP_URL.indexOf('script.google.com') < 0) {
     document.querySelector('.txt').textContent = 'Configure a URL do sistema no index.html.';
   } else {
-    app.addEventListener('load', pronto);
+    app.addEventListener('load', function () {
+      // carregou algo, mas o sistema não respondeu: é página de erro do Google → abre direto
+      setTimeout(function () {
+        if (ok) return;
+        document.getElementById('fbTxt').textContent = 'Este navegador não deixou abrir o sistema aqui. Abrindo direto…';
+        document.getElementById('abrir').style.display = 'none';
+        document.getElementById('abrirDireto').style.display = 'inline-block';
+        fallback.style.display = 'block';
+        setTimeout(abrirDireto, 1500);
+      }, 8000);
+    });
     app.src = WEBAPP_URL;
     setTimeout(function(){ if (!app.classList.contains('pronto')) fallback.style.display = 'block'; }, 15000);
   }
